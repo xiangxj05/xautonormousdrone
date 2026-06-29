@@ -1,0 +1,15 @@
+# System-wide defaults for the autonomy stack.
+# Load with: load_parameters("config/parameters.yaml")
+
+safety:
+  min_battery_rth: 25.0
+  min_battery_emergency: 15.0
+  min_signal_strength: 30.0
+
+state_estimator:
+  pos_filter: 0.3
+  vel_filter: 0.2
+  alt_median_window: 10
+
+collision_avoidance:
+  min_separation_metres: 10.0

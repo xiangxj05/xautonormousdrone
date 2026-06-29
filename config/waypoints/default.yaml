@@ -1,0 +1,8 @@
+# Default mission waypoints.
+# Load with: load_mission_from_yaml("config/waypoints/default.yaml")
+
+waypoints:
+  - {lat: 37.4219, lng: -122.0840, alt: 30}
+  - {lat: 37.4225, lng: -122.0850, alt: 45}
+  - {lat: 37.4230, lng: -122.0835, alt: 60}
+  - {lat: 37.4220, lng: -122.0845, alt: 30}
