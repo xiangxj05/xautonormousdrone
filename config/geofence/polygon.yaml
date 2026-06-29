@@ -1,0 +1,9 @@
+# Geofence boundary (WGS84 polygon, counter-clockwise).
+# Vertices must form a closed ring.  Points outside this area
+# will trigger an RTH safety override.
+
+geofence:
+  - [37.4200, -122.0900]
+  - [37.4250, -122.0900]
+  - [37.4250, -122.0800]
+  - [37.4200, -122.0800]
