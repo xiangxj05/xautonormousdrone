@@ -94,3 +94,83 @@ def load_parameters(path: pathlib.Path | str = "config/parameters.yaml") -> dict
     if not isinstance(params, dict):
         raise ValueError(f"'parameters' key must be a mapping in {path}")
     return {str(k): float(v) for k, v in params.items()}
+
+
+# ---------------------------------------------------------------------------
+# Owner profiles
+# ---------------------------------------------------------------------------
+
+def load_owner_profiles(path: pathlib.Path | str = "config/owners/default.yaml") -> list[dict[str, object]]:
+    """Load owner profiles from a YAML file.
+
+    Expected schema::
+
+        owners:
+          - name: Alice
+            id: aa:bb:cc:dd:ee:ff
+            lat: 37.4219
+            lng: -122.0840
+            trust_level: 100
+          - name: Bob
+            id: 11:22:33:44:55:66
+            lat: 37.4225
+            lng: -122.0850
+            trust_level: 50
+
+    Each entry must have ``name``, ``id``, and at least one position key
+    (``lat`` or ``latitude`` combined with ``lng``/``lon``).
+    """
+    data = _load_yaml(pathlib.Path(path))
+    raw = data.get("owners")
+    if not isinstance(raw, list):
+        raise ValueError(f"'owners' key must be a list in {path}")
+
+    profiles: list[dict[str, object]] = []
+    for idx, entry in enumerate(raw):
+        if not isinstance(entry, dict):
+            raise ValueError(f"Owner {idx} is not a mapping in {path}")
+
+        name = entry.get("name")
+        ident = entry.get("id")
+        lat = entry.get("lat") or entry.get("latitude")
+        lng = entry.get("lng") or entry.get("lon") or entry.get("longitude")
+        trust = float(entry.get("trust_level", 50.0))
+
+        if name is None or ident is None or lat is None or lng is None:
+            raise ValueError(
+                f"Owner {idx} in {path} must have name, id, and position (lat+lng). "
+                f"Got keys: {sorted(entry.keys())}"
+            )
+
+        profiles.append({
+            "name": str(name),
+            "id": str(ident),
+            "latitude": float(lat),
+            "longitude": float(lng),
+            "trust_level": trust,
+        })
+
+    return profiles
+
+
+# ---------------------------------------------------------------------------
+# Vision / target config
+# ---------------------------------------------------------------------------
+
+def load_target_config(path: pathlib.Path | str = "config/targets/default.yaml") -> dict[str, object]:
+    """Load visual target detection configuration.
+
+    Expected schema::
+
+        targets:
+          default_confidence_threshold: 0.5
+          max_active_targets: 10
+          search_radius_m: 200
+          hold_distance_m: 5.0
+          supported_types: [person, vehicle, animal]
+    """
+    data = _load_yaml(pathlib.Path(path))
+    raw = data.get("targets")
+    if not isinstance(raw, dict):
+        raise ValueError(f"'targets' key must be a mapping in {path}")
+    return dict(raw)

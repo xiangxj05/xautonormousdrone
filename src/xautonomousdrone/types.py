@@ -157,3 +157,91 @@ class SafetyStatus:
             or self.signal_strength < 10.0
             or not self.home_position_known
         )
+
+
+# ---------------------------------------------------------------------------
+# Owner recognition and interaction
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class OwnerProfile:
+    """Profile of a trusted drone operator.
+
+    Attributes::
+        name: Human-readable label for the owner.
+        id: Unique identifier (e.g., BLE MAC address or GPS anchor).
+        anchor_position: Last known position of this owner.
+        trust_level: 0-100, higher = more trusted (affects which commands are accepted).
+    """
+
+    name: str
+    id: str
+    anchor_position: Position
+    trust_level: float = 50.0
+
+
+class RecognitionSource(Enum):
+    """How a target/owner was identified."""
+
+    CAMERA = auto()       # Visual recognition from onboard camera
+    BLE_BEACON = auto()   # Proximity detection via BLE signal
+    GPS_PROXIMITY = auto()  # Positional proximity to known anchor
+
+
+class TargetType(Enum):
+    """Known categories of trackable targets."""
+
+    PERSON = auto()
+    VEHICLE = auto()
+    ANIMAL = auto()
+    UNKNOWN = auto()
+
+
+@dataclass(slots=True)
+class TargetProfile:
+    """A tracked target (person, vehicle, animal, etc.)."""
+
+    target_id: str  # unique identifier from the vision pipeline
+    target_type: TargetType
+    position: Position  # last known position from visual odometry
+    confidence: float = 0.0  # detection confidence in [0, 1]
+    recognition_source: RecognitionSource = RecognitionSource.CAMERA
+
+
+class InstructionKind(Enum):
+    """Semantic categories of owner instructions."""
+
+    FLY_TO = auto()         # "fly to the park" → SET_WAYPOINT
+    FOLLOW_ME = auto()      # "follow me" → track owner anchor
+    LAND_NOW = auto()       # "land now" → LAND
+    TAKEOFF = auto()        # "take off" → TAKEOFF
+    FIND_TARGET = auto()    # "find the red car" → SEARCH then TRACK
+    HOLD_POSITION = auto()  # "hold position" → LOITER
+    RTH = auto()            # "return home" → RTH
+
+
+@dataclass(slots=True)
+class AudioCommand:
+    """Parsed command from an audio/instruction input.
+
+    Attributes::
+        raw_text: The original transcription string.
+        kind: Semantic command category.
+        target: Optional TargetProfile if the command identified a specific target.
+        param_position: Optional target position (e.g. for FLY_TO).
+        trust_required: Minimum trust_level needed to execute this command (0-100).
+    """
+
+    raw_text: str
+    kind: InstructionKind
+    trust_required: float = 0.0
+    target: TargetProfile | None = None
+    param_position: Position | None = None
+
+
+class FollowBehavior(Enum):
+    """How the drone maintains distance when following a target."""
+
+    CONSTANT_DISTANCE = auto()   # Maintain fixed offset from target
+    ADAPTIVE_DISTANCE = auto()   # Adjust based on terrain/safety
+    TERRAIN_FLOOR = auto()       # Stay at constant altitude while tracking

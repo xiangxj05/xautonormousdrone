@@ -2,8 +2,9 @@
 
 This package provides the high-level autonomy stack that sits **above**
 ArduPilot's low-level flight controller.  It handles mission planning,
-state estimation, obstacle avoidance, and safety monitoring — translating
-human intents into MAVLink commands that ArduPilot executes.
+state estimation, obstacle avoidance, safety monitoring, owner recognition,
+and visual target tracking — translating human intents into MAVLink
+commands that ArduPilot executes.
 
 Usage::
 
@@ -16,6 +17,8 @@ Usage::
 """
 
 from .types import StateEstimate, Waypoint, Command, FlightMode, SafetyStatus
+from .types import OwnerProfile, TargetProfile, AudioCommand, RecognitionSource
+from .types import TargetType, InstructionKind, FollowBehavior
 
 __all__ = [
     "StateEstimate",
@@ -23,4 +26,14 @@ __all__ = [
     "Command",
     "FlightMode",
     "SafetyStatus",
+    # owner recognition
+    "OwnerProfile",
+    "RecognitionSource",
+    # target tracking
+    "TargetProfile",
+    "TargetType",
+    # instructions
+    "AudioCommand",
+    "InstructionKind",
+    "FollowBehavior",
 ]
