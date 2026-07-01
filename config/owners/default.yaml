@@ -1,0 +1,14 @@
+# Default owner profiles for the autonomous drone.
+# Each entry identifies a trusted operator via BLE MAC or GPS anchor.
+
+owners:
+  - name: Alice
+    id: aa:bb:cc:dd:ee:ff
+    lat: 37.4219
+    lng: -122.0840
+    trust_level: 100
+  - name: Bob
+    id: 11:22:33:44:55:66
+    lat: 37.4225
+    lng: -122.0850
+    trust_level: 50

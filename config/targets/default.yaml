@@ -1,0 +1,8 @@
+# Visual target detection configuration.
+
+targets:
+  default_confidence_threshold: 0.5
+  max_active_targets: 10
+  search_radius_m: 200
+  hold_distance_m: 5.0
+  supported_types: [person, vehicle, animal]
