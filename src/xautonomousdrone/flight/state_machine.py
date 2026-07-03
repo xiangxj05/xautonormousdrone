@@ -122,7 +122,7 @@ class FlightStateMachine:
         """
         # Check safety override first.
         if self._safety is not None:
-            sr = self._safety.evaluate(self._interface.state)  # type: ignore[union-attr]
+            sr = self._safety.evaluate(self._interface.state)  # type: ignore[attr-defined]
             if hasattr(sr, 'is_safe') and sr.is_safe:
                 pass  # Continue normal flow.
             elif hasattr(sr, 'needs_rth') and sr.needs_rth:

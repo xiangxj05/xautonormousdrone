@@ -38,31 +38,54 @@ class SafetyController:
         """
         # Extract battery level.
         if isinstance(state_estimate, dict):
-            batt_pct = float(state_estimate.get("battery_remaining_pct", 100))
+            batt_raw = state_estimate.get("battery_remaining_pct", 100)
+            batt_pct = float(batt_raw) if batt_raw is not None else 100.0  # type: ignore[arg-type]
         else:
-            batt_pct = getattr(state_estimate, "battery_remaining_pct", 100)
+            batt_raw = getattr(state_estimate, "battery_remaining_pct", 100)
+            batt_pct = float(batt_raw) if batt_raw is not None else 100.0  # type: ignore[arg-type]
 
         # Extract position for geofence check.
         if isinstance(state_estimate, dict):
-            pos_lat = float(state_estimate.get("lat", 0))
-            pos_lng = float(state_estimate.get("lng", state_estimate.get("lon", 0)))
+            lat_raw = state_estimate.get("lat", 0)
+            lng_raw = state_estimate.get("lng", state_estimate.get("lon", 0))
+            pos_lat = float(lat_raw) if lat_raw is not None else 0.0  # type: ignore[arg-type]
+            pos_lng = float(lng_raw) if lng_raw is not None else 0.0  # type: ignore[arg-type]
         else:
-            pos_lat = getattr(state_estimate, "latitude", 0)
-            pos_lng = getattr(state_estimate, "longitude", 0)
+            lat_raw = getattr(state_estimate, "latitude", 0)
+            lng_raw = getattr(state_estimate, "longitude", 0)
+            pos_lat = float(lat_raw) if lat_raw is not None else 0.0  # type: ignore[arg-type]
+            pos_lng = float(lng_raw) if lng_raw is not None else 0.0  # type: ignore[arg-type]
 
-        current_pos = Position(pos_lat, pos_lng, 0) if isinstance(state_estimate, dict) \
-            else state_estimate.position
+        current_pos: Position
+        if isinstance(state_estimate, dict):
+            current_pos = Position(pos_lat, pos_lng, 0)
+        else:
+            _state: object = state_estimate
+            current_pos = _state.position  # type: ignore[attr-defined]
 
         geofence_clear = self._check_geofence(current_pos)
-        signal_strength = float(state_estimate.get("signal_strength", 80)) \
-            if isinstance(state_estimate, dict) else 80.0
 
-        home_known = bool(state_estimate.get("home_position_known", True)) \
-            if isinstance(state_estimate, dict) else True
+        # Extract signal strength.
+        if isinstance(state_estimate, dict):
+            sig_raw = state_estimate.get("signal_strength", 80)
+            signal_strength = float(sig_raw) if sig_raw is not None else 80.0  # type: ignore[arg-type]
+        else:
+            signal_strength = 80.0
+
+        # Extract home position known flag.
+        if isinstance(state_estimate, dict):
+            home_raw = state_estimate.get("home_position_known", True)
+            home_known = bool(home_raw) if home_raw is not None else True
+        else:
+            home_known = True
 
         gps_accuracy = "good"
-        fix_type = state_estimate.get("gps_fix_type", 6) \
-            if isinstance(state_estimate, dict) else 6
+        if isinstance(state_estimate, dict):
+            fix_type_raw = state_estimate.get("gps_fix_type", 6)
+            fix_type = int(fix_type_raw) if fix_type_raw is not None else 6  # type: ignore[arg-type]
+        else:
+            fix_type = 6
+
         if fix_type >= 6:
             gps_accuracy = "good"
         elif fix_type >= 4:

@@ -11,12 +11,10 @@ from src.xautonomousdrone.owner.recognition import (
     OwnerRecognizer,
 )
 from src.xautonomousdrone.types import (
-    AudioCommand,
     InstructionKind,
     OwnerProfile,
     Position,
     RecognitionSource,
-    TargetType,
 )
 
 

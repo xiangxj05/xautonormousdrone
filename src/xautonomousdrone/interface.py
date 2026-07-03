@@ -51,7 +51,7 @@ class DroneInterface(abc.ABC):
         """
 
     @abc.abstractmethod
-    def send_command(self, cmd: Command, **kwargs) -> bool:
+    def send_command(self, cmd: Command, **kwargs: object) -> bool:
         """Translate a high-level *cmd* into one or more MAVLink messages.
 
         Supported kwargs vary by command — see each command's docstring

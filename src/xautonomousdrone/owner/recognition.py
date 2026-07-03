@@ -20,6 +20,58 @@ from ..types import (
     RecognitionSource,
 )
 
+# ---------------------------------------------------------------------------
+# Lazy import of the cosine-similarity helper so we don't pull in `struct`
+# unless face matching is actually invoked.
+# ---------------------------------------------------------------------------
+
+def _cosine_similarity_bytes(a: bytes, b: bytes) -> float:
+    """Compute cosine similarity between two byte-encoded feature vectors."""
+    if len(a) != len(b):
+        raise ValueError("Embedding lengths must match")
+
+    import struct
+
+    def _to_vec(data: bytes) -> list[float]:
+        return [struct.unpack("<d", data[i : i + 8])[0] for i in range(0, len(data), 8)]
+
+    va = _to_vec(a)
+    vb = _to_vec(b)
+    norm_a: float = sum(float(x * x) for x in va) ** 0.5
+    norm_b: float = sum(float(x * x) for x in vb) ** 0.5
+    if norm_a == 0 or norm_b == 0:
+        return 0.0
+    dot: float = float(sum(x * y for x, y in zip(va, vb)))
+    return dot / (norm_a * norm_b)
+
+
+def _match_face_to_owner(
+    detected_embedding: bytes,
+    owners: list[OwnerProfile],
+    *,
+    threshold: float = 0.6,
+) -> OwnerProfile | None:
+    """Find the best-matching ``OwnerProfile`` for a detected face embedding."""
+    best_owner: OwnerProfile | None = None
+    best_score = -1.0
+
+    for owner in owners:
+        emb = getattr(owner, "face_embedding", None)
+        if emb is None:
+            continue
+        try:
+            score = _cosine_similarity_bytes(detected_embedding, emb)
+        except ValueError:
+            continue
+        if score > best_score:
+            best_score = score
+            best_owner = owner
+
+    if best_score >= threshold and best_owner is not None:
+        return best_owner
+    logger.debug("Face match %.4f below threshold %.2f", best_score, threshold)
+    return None
+
 logger = logging.getLogger(__name__)
 
 
@@ -95,11 +147,12 @@ class OwnerRecognizer:
         """
         if source == RecognitionSource.CAMERA:
             confidence = kwargs.get("face_confidence", 0.0)
+            face_emb = kwargs.get("face_embedding")
             if confidence < self._min_camera_confidence():
                 return None
             # In production, compare face_embedding against registered faces.
             # For testing we accept any owner whose trust >= 50.
-            best = self._best_match_trust(confidence=confidence)
+            best = self._best_match_trust(confidence=confidence, face_embedding=face_emb)
 
         elif source == RecognitionSource.BLE_BEACON:
             mac = kwargs.get("ble_mac_address")
@@ -142,12 +195,33 @@ class OwnerRecognizer:
         """Minimum face-recognition confidence to accept a match."""
         return 0.6
 
-    def _best_match_trust(self, confidence: float) -> OwnerProfile | None:
-        """Pick the highest-trust owner when camera says there's a match."""
+    def _best_match_trust(
+        self,
+        confidence: float,
+        face_embedding: bytes | None = None,
+    ) -> OwnerProfile | None:
+        """Pick the best-matching owner when camera input is received.
+
+        *face_embedding* is an optional embedding extracted from a face
+        detection pass (produced by the VLM).  When present we attempt
+        cosine-similarity matching against registered ``OwnerProfile``
+        embeddings before falling back to trust-level heuristics.
+        """
         if confidence < self._min_camera_confidence():
             return None
+
+        # --- face-embedding path (production-ready) ---
+        if face_embedding is not None:
+            matched = _match_face_to_owner(face_embedding, self._owners)
+            if matched is not None:
+                return matched
+            logger.info("No owner matched the detected face embedding")
+
+        # --- fallback: highest-trust owner whose trust <= confidence (test path) ---
         best = max(self._owners, key=lambda o: o.trust_level, default=None)
-        return best
+        if best is not None and best.trust_level <= confidence * 100:
+            return best
+        return None
 
     def _best_match_gps(self, drone_pos: Position) -> OwnerProfile | None:
         """Pick the closest owner whose anchor is near the drone."""
