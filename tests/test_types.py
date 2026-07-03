@@ -1,4 +1,5 @@
-"""Tests for core data types (Position, SafetyStatus)."""
+"""Tests for core data types (Position, SafetyStatus, VLM/ASR/TTS types)."""
+
 
 import pytest
 
@@ -92,3 +93,93 @@ class TestSafetyStatus:
             gps_accuracy="poor",
         )
         assert status.needs_rth is True
+
+
+# ---------------------------------------------------------------------------
+# VLM / ASR / TTS type tests
+# ---------------------------------------------------------------------------
+
+
+class TestVLMTypes:
+    """Tests for VLM output types."""
+
+    def test_vlm_response(self) -> None:
+        from src.xautonomousdrone.types import VLMResponse
+
+        resp = VLMResponse(description="test scene", confidence=0.85)
+        assert resp.description == "test scene"
+        assert resp.confidence == 0.85
+        assert len(resp.detected_objects) == 0
+        assert len(resp.faces) == 0
+
+    def test_detected_object(self) -> None:
+        from src.xautonomousdrone.types import DetectedObject
+
+        obj = DetectedObject(label="car", centre_x=0.2, centre_y=0.6, confidence=0.75)
+        assert obj.label == "car"
+        assert obj.centre_x == 0.2
+
+    def test_face_detection(self) -> None:
+        from src.xautonomousdrone.types import FaceDetection
+
+        fd = FaceDetection(bounding_box=(10, 20, 30, 40), confidence=0.9)
+        assert fd.bounding_box == (10, 20, 30, 40)
+
+
+class TestVoiceTypes:
+    """Tests for VoiceInput and VoiceOutput types."""
+
+    def test_voice_input(self) -> None:
+        from src.xautonomousdrone.types import VoiceInput
+
+        vi = VoiceInput(transcription="take off", confidence=0.95, duration_s=1.2)
+        assert vi.transcription == "take off"
+        assert vi.confidence == 0.95
+        assert vi.duration_s == pytest.approx(1.2)
+
+    def test_voice_output(self) -> None:
+        from src.xautonomousdrone.types import VoiceOutput
+
+        vo = VoiceOutput(text="Landing now", audio_bytes=b"\\x00\\x01", language="en")
+        assert vo.text == "Landing now"
+        assert vo.language == "en"
+
+
+class TestVLMFeatureConfig:
+    """Tests for VLMFeature capability configuration."""
+
+    def test_default_all_enabled(self) -> None:
+        from src.xautonomousdrone.types import VLMFeature
+
+        feat = VLMFeature()
+        assert feat.face_detection is True
+        assert feat.scene_description is True
+        assert feat.object_detection is True
+        assert feat.embedding_extraction is True
+
+
+class TestOwnerProfileFaceEmbedding:
+    """Tests for OwnerProfile with face_embedding field."""
+
+    def test_owner_without_face_embedding(self) -> None:
+        from src.xautonomousdrone.types import OwnerProfile, Position
+
+        owner = OwnerProfile(
+            name="Alice",
+            id="aa:bb:cc",
+            anchor_position=Position(37.0, -122.0, 50),
+        )
+        assert owner.face_embedding is None
+
+    def test_owner_with_face_embedding(self) -> None:
+        from src.xautonomousdrone.types import OwnerProfile, Position
+
+        emb = b"\xab\xcd\xef" * 10
+        owner = OwnerProfile(
+            name="Bob",
+            id="dd:ee:ff",
+            anchor_position=Position(37.5, -122.1, 40),
+            face_embedding=emb,
+        )
+        assert owner.face_embedding is not None
+        assert len(owner.face_embedding) == 30

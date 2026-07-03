@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import pathlib
 
 import pytest
 
@@ -77,7 +76,7 @@ class TestTargetDetection:
         assert "p1" in tracker.active_targets
 
         # Follow up with no blobs → track() prunes it
-        updated = tracker.track(_frame_with_blobs([]))
+        tracker.track(_frame_with_blobs([]))
         # p1 should still be in history but may not be active if confidence drops
         assert tracker.get_tracked_target("p1") is not None  # history preserved
 

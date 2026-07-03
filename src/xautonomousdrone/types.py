@@ -172,12 +172,17 @@ class OwnerProfile:
         id: Unique identifier (e.g., BLE MAC address or GPS anchor).
         anchor_position: Last known position of this owner.
         trust_level: 0-100, higher = more trusted (affects which commands are accepted).
+        face_embedding: Optional byte array from a face-recognition model.
+            When present the CAMERA recognition source can match the
+            operator by comparing embeddings rather than relying on
+            heuristics.
     """
 
     name: str
     id: str
     anchor_position: Position
     trust_level: float = 50.0
+    face_embedding: bytes | None = None
 
 
 class RecognitionSource(Enum):
@@ -245,3 +250,103 @@ class FollowBehavior(Enum):
     CONSTANT_DISTANCE = auto()   # Maintain fixed offset from target
     ADAPTIVE_DISTANCE = auto()   # Adjust based on terrain/safety
     TERRAIN_FLOOR = auto()       # Stay at constant altitude while tracking
+
+
+# ---------------------------------------------------------------------------
+# VLM (Vision Language Model) output types
+# ---------------------------------------------------------------------------
+
+@dataclass(slots=True)
+class VLMResponse:
+    """Structured result from a Vision-Language Model analysis pass.
+
+    Attributes::
+        description: Natural-language summary of the frame content.
+        detected_objects: List of objects the model identified with their
+            bounding-box centre in normalised image coordinates ``[0, 1]``
+            and estimated class label.
+        faces: Face detections with optional embeddings for matching.
+        confidence: Overall model confidence (0-1).
+    """
+
+    description: str
+    detected_objects: list[DetectedObject] = field(default_factory=list)
+    faces: list[FaceDetection] = field(default_factory=list)
+    confidence: float = 0.0
+
+
+@dataclass(slots=True)
+class DetectedObject:
+    """A single object identified by a VLM or detection model."""
+
+    label: str
+    centre_x: float  # normalised image coordinate [0, 1]
+    centre_y: float
+    confidence: float
+
+
+@dataclass(slots=True)
+class FaceDetection:
+    """Face detected in an image frame with optional embedding.
+
+    Attributes::
+        bounding_box: ``(top_left_x, top_left_y, width, height)`` in pixels.
+        landmark_5p: Optional list of 5 facial landmarks (x, y).
+        embedding: Optional face-encoding bytes for downstream matching.
+        confidence: Detection confidence (0-1).
+    """
+
+    bounding_box: tuple[float, float, float, float]
+    landmark_5p: list[tuple[float, float]] | None = None
+    embedding: bytes | None = None
+    confidence: float = 0.0
+
+
+# ---------------------------------------------------------------------------
+# ASR (Automatic Speech Recognition) output types
+# ---------------------------------------------------------------------------
+
+@dataclass(slots=True)
+class VoiceInput:
+    """Audio capture + transcription result passed to the command pipeline.
+
+    Attributes::
+        raw_audio: Raw audio bytes (PCM) or None if only text is available.
+        transcription: Text produced by the ASR model.
+        confidence: ASR confidence score for the transcription (0-1).
+        duration_s: Duration of the captured audio segment.
+    """
+
+    transcription: str
+    confidence: float = 0.0
+    raw_audio: bytes | None = None
+    duration_s: float = 0.0
+
+
+# ---------------------------------------------------------------------------
+# TTS (Text-to-Speech) output types
+# ---------------------------------------------------------------------------
+
+@dataclass(slots=True)
+class VoiceOutput:
+    """Synthesised speech response from the drone.
+
+    Attributes::
+        text: The original text that was synthesised.
+        audio_bytes: Synthesised PCM audio bytes.
+        language: BCP-47 language tag used for synthesis.
+    """
+
+    text: str
+    audio_bytes: bytes | None = None
+    language: str = "en"
+
+
+@dataclass(slots=True)
+class VLMFeature:
+    """Which VLM sub-capabilities are enabled (for configuration)."""
+
+    face_detection: bool = True
+    scene_description: bool = True
+    object_detection: bool = True
+    embedding_extraction: bool = True
