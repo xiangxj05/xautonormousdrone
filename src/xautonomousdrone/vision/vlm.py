@@ -31,6 +31,9 @@ from ..types import (
 
 logger = logging.getLogger(__name__)
 
+# Default provider endpoint for the VLM inference server (production override).
+DEFAULT_VLM_API_URL: str | None = None  # e.g. "http://vlm-service:8000"
+
 # Re-export the structured types for convenience.
 __all__: list[str] = [
     "VLMSession",
@@ -269,8 +272,9 @@ def _synthetic_vqa(
         return "I cannot determine colors from this view."
 
     if "how many" in q or "count" in q:
+        # Count faces and blobs separately — they represent distinct detection sources.
         total = len(frame.get("faces", [])) + len(frame.get("blobs", []))
-        return f"There are {total} detectable objects in the scene."
+        return f"There are {total} detectable object(s) in the scene."
 
     if "where" in q or "location" in q:
         center_x = frame.get("center_x", 0.5)

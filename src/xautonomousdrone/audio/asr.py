@@ -20,6 +20,9 @@ from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
 
+# Default provider endpoint for the ASR inference server (production override).
+DEFAULT_ASR_API_URL: str | None = None  # e.g. "http://asr-service:8001"
+
 
 # ---------------------------------------------------------------------------
 # ASR types
@@ -154,6 +157,15 @@ class ASREngine:
         """
         result = self.transcribe(audio_data)
         if not result.text or not known_phrases:
+            return result
+
+        # Skip phrase matching for un-integrated backends — the text is a
+        # placeholder, not actual transcription output.
+        if self._backend != "synthetic":
+            logger.warning(
+                "Phrase matching skipped for backend '%s' (not yet integrated)",
+                self._backend,
+            )
             return result
 
         text_lower = result.text.lower().strip()

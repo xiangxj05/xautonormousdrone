@@ -212,7 +212,7 @@ class TestVoiceTypes:
     def test_voice_output_creation(self) -> None:
         from src.xautonomousdrone.types import VoiceOutput
 
-        vo = VoiceOutput(text="Landing now", audio_bytes=b"\\x00\\x01")
+        vo = VoiceOutput(text="Landing now", audio_bytes=b"\x00\x01")
         assert vo.text == "Landing now"
-        assert vo.audio_bytes == b"\\x00\\x01"
+        assert vo.audio_bytes == b"\x00\x01"
         assert vo.language == "en"

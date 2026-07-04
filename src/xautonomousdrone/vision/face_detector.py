@@ -21,6 +21,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import math
+import struct
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -78,7 +79,7 @@ class RecognitionResult:
 
     Attributes::
         owner: Best-matching owner profile, or None if below threshold.
-        confidence: Match score in [0, 1] (Euclidean-similarity scaled).
+        confidence: Match score in [0, 1] (cosine-similarity scaled).
         face: The detected face that produced this result.
     """
 
@@ -103,8 +104,8 @@ class FaceDetector:
     # Minimum detection confidence to accept a face.
     DETECTION_CONFIDENCE_THRESHOLD: float = 0.4
 
-    # Maximum embedding distance (cosine) to consider a match.
-    MATCH_DISTANCE_THRESHOLD: float = 0.5
+    # Minimum cosine similarity to consider a match.
+    MATCH_SIMILARITY_THRESHOLD: float = 0.5
 
     def __init__(
         self,
@@ -114,7 +115,7 @@ class FaceDetector:
     ) -> None:
         self._owners: list[OwnerProfile] = owners or []
         self._detection_threshold = detection_threshold if detection_threshold is not None else self.DETECTION_CONFIDENCE_THRESHOLD
-        self._match_threshold = match_threshold if match_threshold is not None else self.MATCH_DISTANCE_THRESHOLD
+        self._match_threshold = match_threshold if match_threshold is not None else self.MATCH_SIMILARITY_THRESHOLD
 
     @property
     def owners(self) -> list[OwnerProfile]:
@@ -233,16 +234,7 @@ class FaceDetector:
                 best = r
         return best.owner if best else None
 
-    # ------------------------------------------------------------------
-    # Helpers
-    # ------------------------------------------------------------------
-
-    def _build_owner_embeddings(self) -> dict[str, list[float]]:
-        """Build reference embeddings for all registered owners."""
-        return {owner.id: _hash_to_embedding(owner.id) for owner in self._owners}
-
-
-# ---------------------------------------------------------------------------
+# --------------------------------------------------------------------------------
 # Utility functions
 # ---------------------------------------------------------------------------
 
@@ -284,6 +276,5 @@ def _bytes_to_embedding(data: bytes | bytearray, dim: int = 16) -> list[float]:
     if isinstance(data, bytearray):
         data = bytes(data)
     if len(data) >= dim * 4:  # enough bytes for dim floats (little-endian)
-        import struct
         return [float(v) for v in struct.unpack(f"<{dim}f", data[:dim * 4])]
     return _hash_to_embedding(data.hex())

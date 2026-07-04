@@ -15,9 +15,14 @@ from __future__ import annotations
 
 import logging
 import math
+import re
+import struct
 from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
+
+# Default provider endpoint for the TTS inference server (production override).
+DEFAULT_TTS_API_URL: str | None = None  # e.g. "http://tts-service:8002"
 
 
 # ---------------------------------------------------------------------------
@@ -174,7 +179,6 @@ class TTSEngine:
 
 def _strip_punctuation(text: str) -> str:
     """Remove common punctuation for synthetic TTS processing."""
-    import re
     return re.sub(r"[^\w\s]", "", text).strip()
 
 
@@ -200,8 +204,6 @@ def _synthesize_pcm(
     if not text:
         return b"\x80\x00" * 160  # silence
 
-    import struct
-
     # Duration scales with text length; speed adjusts it.
     word_count = len(text.split())
     duration_samples = max(160, int(word_count * 480 / (speed / 150.0)))
@@ -215,9 +217,8 @@ def _synthesize_pcm(
     phase_step = (text_hash * 2 * 3.14159) / sample_rate
 
     for _ in range(duration_samples):
-        # Sine wave at the text-derived frequency, with amplitude modulation.
-        value = int(amplitude * 0.5 * (1 + 0.5 * phase_step * duration_samples))
-        value = int(value * math.sin(phase) if True else amplitude)
+        # Sine wave at the text-derived frequency, scaled by amplitude.
+        value = int(amplitude * math.sin(phase))
         # Clamp to 16-bit range.
         value = max(-32768, min(32767, value & 0xFFFF))
         samples.append(value)

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import re
+import struct
 from typing import Any
 
 from ..types import (
@@ -29,8 +30,6 @@ def _cosine_similarity_bytes(a: bytes, b: bytes) -> float:
     """Compute cosine similarity between two byte-encoded feature vectors."""
     if len(a) != len(b):
         raise ValueError("Embedding lengths must match")
-
-    import struct
 
     def _to_vec(data: bytes) -> list[float]:
         return [struct.unpack("<d", data[i : i + 8])[0] for i in range(0, len(data), 8)]
