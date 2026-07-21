@@ -12,3 +12,17 @@ owners:
     lat: 37.4225
     lng: -122.0850
     trust_level: 50
+  # --- classmate Yu Wenzhu (俞文竹) ---
+  - name: 俞文竹
+    id: 77:88:99:aa:bb:cc
+    lat: 37.4221
+    lng: -122.0835
+    trust_level: 85
+  - name: 俞文竹
+    id: aa:bb:cc:dd:ee:f0
+    lat: 37.4219
+    lng: -122.0840
+    trust_level: 100
+
+# Note: face_embedding for each owner must be registered via the runtime API
+# (OwnerProfile.face_embedding is a bytes field, not serializable in YAML).

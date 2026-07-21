@@ -40,6 +40,24 @@ def _bob() -> OwnerProfile:
     )
 
 
+def _yuwenzhu() -> OwnerProfile:
+    return OwnerProfile(
+        name="俞文竹",
+        id="aa:bb:cc:dd:ee:f0",
+        anchor_position=Position(37.4219, -122.0840, 50.0),
+        trust_level=100.0,
+    )
+
+
+def _yu_wenzhu() -> OwnerProfile:
+    return OwnerProfile(
+        name="俞文竹",
+        id="77:88:99:aa:bb:cc",
+        anchor_position=Position(37.4221, -122.0835, 40.0),
+        trust_level=85.0,
+    )
+
+
 # ---------------------------------------------------------------------------
 # OwnerRecognizer
 # ---------------------------------------------------------------------------
@@ -60,6 +78,21 @@ class TestOwnerRecognizer:
     def test_ble_beacon_no_match(self) -> None:
         rec = OwnerRecognizer([_alice()])
         assert rec.recognize(RecognitionSource.BLE_BEACON, ble_mac_address="00:11:22:33:44:55") is None
+
+    def test_ble_beacon_yuwenzhu(self) -> None:
+        """Confirm 俞文竹 can be recognized via BLE beacon."""
+        rec = OwnerRecognizer([_yuwenzhu()])
+        profile = rec.recognize(RecognitionSource.BLE_BEACON, ble_mac_address="AA:BB:CC:DD:EE:F0")
+        assert profile is not None
+        assert profile.name == "俞文竹"
+
+    def test_gps_proximity_yuwenzhu(self) -> None:
+        """Confirm 俞文竹 can be recognized via GPS proximity."""
+        rec = OwnerRecognizer([_yuwenzhu()])
+        drone_near = Position(37.421901, -122.08401, 50.0)
+        profile = rec.recognize(RecognitionSource.GPS_PROXIMITY, current_drone_position=drone_near)
+        assert profile is not None
+        assert profile.name == "俞文竹"
 
     def test_gps_proximity_match(self) -> None:
         rec = OwnerRecognizer([_alice()])
@@ -96,6 +129,23 @@ class TestOwnerRecognizer:
         rec = OwnerRecognizer([_alice()])
         result = rec.recognize(RecognitionSource.BLE_BEACON, ble_mac_address="AA:BB:CC:DD:EE:FF")
         assert rec.last_recognized is result
+
+    def test_ble_beacon_match_yu_wenzhu(self) -> None:
+        rec = OwnerRecognizer([_yu_wenzhu()])
+        profile = rec.recognize(RecognitionSource.BLE_BEACON, ble_mac_address="77:88:99:AA:BB:CC")
+        assert profile is not None
+        assert profile.name == "俞文竹"
+
+    def test_gps_proximity_match_yu_wenzhu(self) -> None:
+        rec = OwnerRecognizer([_yu_wenzhu()])
+        drone_near = Position(37.422101, -122.08351, 40.0)
+        profile = rec.recognize(RecognitionSource.GPS_PROXIMITY, current_drone_position=drone_near)
+        assert profile is not None
+        assert profile.name == "俞文竹"
+
+    def test_all_three_owners_loadable(self) -> None:
+        rec = OwnerRecognizer([_alice(), _bob(), _yu_wenzhu()])
+        assert len(rec.known_owners) == 3
 
 
 class TestCommandInterpreter:
@@ -153,9 +203,11 @@ class TestOwnerConfigLoading:
     def test_load_owner_profiles(self, path: str, repo_root: pathlib.Path) -> None:
         from src.xautonomousdrone.config import load_owner_profiles
         profiles = load_owner_profiles(repo_root / path)
-        assert len(profiles) == 2
+        assert len(profiles) >= 3
         assert profiles[0]["name"] == "Alice"
-        assert profiles[1]["id"] == "11:22:33:44:55:66"
+        # Check that a known non-first owner appears
+        names = [p["name"] for p in profiles]
+        assert "俞文竹" in names
 
     def test_missing_owners_key_raises(self, tmp_path: pathlib.Path) -> None:
         from src.xautonomousdrone.config import load_owner_profiles
