@@ -48,6 +48,17 @@ def _owner_embedding(name: str) -> bytes:
     return hashlib.sha256(name.encode()).digest()[:32] + b"\x00" * 96
 
 
+def _yu_wenzhu_profile_with_embedding() -> OwnerProfile:
+    """Create an OwnerProfile for 俞文竹 with a face embedding."""
+    return OwnerProfile(
+        name="俞文竹",
+        id="77:88:99:aa:bb:cc",
+        anchor_position=Position(37.4221, -122.0835, 40.0),
+        trust_level=85.0,
+        face_embedding=_owner_embedding("俞文竹"),
+    )
+
+
 # ---------------------------------------------------------------------------
 # _cosine_similarity_bytes
 # ---------------------------------------------------------------------------
@@ -190,6 +201,40 @@ class TestOwnerRecognizerFace:
             face_confidence=0.3,  # Below the 0.6 threshold
         )
         assert result is None
+
+
+# ---------------------------------------------------------------------------
+# Chinese name recognition (俞文竹)
+# ---------------------------------------------------------------------------
+
+
+class TestYuWenzhuRecognition:
+    """Tests confirming the Chinese-name owner profile can be registered and matched."""
+
+    def test_face_embedding_matches_yu_wenzhu(self) -> None:
+        yu = _yu_wenzhu_profile_with_embedding()
+        assert yu.face_embedding is not None
+        matched = _match_face_to_owner(yu.face_embedding, [yu])
+        assert matched is not None
+        assert matched.name == "俞文竹"
+
+    def test_camera_recognition_yu_wenzhu(self) -> None:
+        yu = _yu_wenzhu_profile_with_embedding()
+        rec = OwnerRecognizer([yu])
+        result = rec.recognize(
+            RecognitionSource.CAMERA,
+            face_confidence=0.85,
+            face_embedding=yu.face_embedding,
+        )
+        assert result is not None
+        assert result.name == "俞文竹"
+
+    def test_multiple_owners_yu_wenzhu_present(self) -> None:
+        alice = _owner_with_embedding("Alice", trust_level=100)
+        yu = _yu_wenzhu_profile_with_embedding()
+        # Both should coexist in the recogniser
+        rec = OwnerRecognizer([alice, yu])
+        assert len(rec.known_owners) == 2
 
 
 # ---------------------------------------------------------------------------

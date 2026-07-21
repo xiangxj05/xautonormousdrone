@@ -9,6 +9,7 @@ structured ``AudioCommand`` objects that the state machine can execute.
 from __future__ import annotations
 
 import logging
+import math
 import re
 import struct
 from typing import Any
@@ -34,8 +35,9 @@ def _cosine_similarity_bytes(a: bytes, b: bytes) -> float:
     def _to_vec(data: bytes) -> list[float]:
         return [struct.unpack("<d", data[i : i + 8])[0] for i in range(0, len(data), 8)]
 
-    va = _to_vec(a)
-    vb = _to_vec(b)
+    va = [max(-1e6, min(1e6, v)) for v in _to_vec(a)]
+    vb = [max(-1e6, min(1e6, v)) for v in _to_vec(b)]
+
     norm_a: float = sum(float(x * x) for x in va) ** 0.5
     norm_b: float = sum(float(x * x) for x in vb) ** 0.5
     if norm_a == 0 or norm_b == 0:
